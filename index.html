@@ -70,9 +70,9 @@ body.bloccato main section{display:none}
 </header>
 <main>
 <div class="card" id="login" hidden>
-  <h2>Password del viaggio</h2>
-  <p class="nota" style="margin-top:0">I dati del viaggio stanno sul server e li vede solo chi ha la password. Chiedila a chi ha organizzato.</p>
-  <div class="azioni"><input id="pwd" type="password" autocomplete="current-password" placeholder="Password"><button class="btn" id="entra">Entra</button></div>
+  <h2>Chi sei?</h2>
+  <p class="nota" style="margin-top:0">Per entrare scrivi il tuo nome. I dati del viaggio stanno sul server e li vede solo il gruppo.</p>
+  <div class="azioni"><input id="pwd" type="text" autocomplete="name" autocapitalize="words" placeholder="Il tuo nome"><button class="btn" id="entra">Entra</button></div>
   <p class="nota" id="loginMsg"></p>
 </div>
 <div id="banner" hidden></div>
@@ -159,12 +159,11 @@ const adesso = () => new Date().toISOString();   // data e ora di ogni modifica,
 const quando = t => t ? 'Ultima modifica: ' + new Date(t).toLocaleString('it-IT', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
 
 function nuovoStato() {
-  const esempi = [['Viaggio','Volo / treno A-R'],['Alloggio','Hotel / appartamento'],['Trasporti','Noleggio auto, carburante, pedaggi'],['Cibo','Spesa e ristoranti'],['Attività','Escursioni, musei, ingressi']];
   return {
     titolo: 'Il nostro viaggio',
     noteGenerali: '',
     persone: Array.from({length: N_PERSONE}, (_, i) => ({id: uid(), nome: 'Persona ' + (i + 1)})),
-    spese: esempi.map(([cat, voce]) => ({id: uid(), data: '', voce, cat, prev: null, eff: null, chi: '', note: ''})),
+    spese: [],   // la scheda Spese parte vuota (richiesta del 20/12/2026)
     versamenti: []
   };
 }
@@ -535,7 +534,7 @@ function mostraLogin(msg) {
   clearInterval(timerPoll);
   document.body.classList.add('bloccato'); $('login').hidden = false;
   $('loginMsg').textContent = msg || '';
-  setStato('Serve la password del viaggio', 'err');
+  setStato('Scrivi il tuo nome per entrare', 'err');
 }
 $('entra').onclick = async () => {
   const p = $('pwd').value.trim(); if (!p) return;
@@ -544,7 +543,7 @@ $('entra').onclick = async () => {
   try {
     const r = await chiama('GET');
     if (r.status === 200) { $('pwd').value = ''; primoCarico(await r.json()); leggiDaLink(); }
-    else if (r.status === 401) { localStorage.removeItem(CHIAVE_KEY); $('loginMsg').textContent = 'Password errata.'; }
+    else if (r.status === 401) { localStorage.removeItem(CHIAVE_KEY); $('loginMsg').textContent = 'Nome non riconosciuto: scrivi il tuo nome di battesimo.'; }
     else $('loginMsg').textContent = 'Il server ha risposto ' + r.status + '.';
   } catch (e) { $('loginMsg').textContent = 'Niente rete: riprova quando sei connesso.'; }
 };

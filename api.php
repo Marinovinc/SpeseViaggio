@@ -26,9 +26,14 @@ if (!is_file($hashFile)) {
     error_log('speseviaggio: manca ' . $hashFile);
     esci(500, ['errore' => 'password del viaggio non configurata sul server']);
 }
-$hash = trim((string) file_get_contents($hashFile));
-$chiave = (string) ($_SERVER['HTTP_X_VIAGGIO_CHIAVE'] ?? '');
-if ($chiave === '' || $hash === '' || !password_verify($chiave, $hash)) {
+// una impronta per riga: ognuno entra con la sua parola (oggi il proprio nome), senza distinguere maiuscole e minuscole
+$hashes = array_values(array_filter(array_map('trim', file($hashFile) ?: [])));
+$chiave = mb_strtolower(trim((string) ($_SERVER['HTTP_X_VIAGGIO_CHIAVE'] ?? '')));
+$entra = false;
+foreach ($hashes as $h) {
+    if ($chiave !== '' && password_verify($chiave, $h)) { $entra = true; break; }
+}
+if (!$entra) {
     usleep(800000); // rallenta chi prova le password a raffica
     esci(401, ['errore' => 'password del viaggio errata']);
 }
