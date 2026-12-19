@@ -47,7 +47,7 @@ input[type=date]{min-width:130px}
 @keyframes pulsa{50%{opacity:.6}}
 .notegen{display:flex;gap:6px;align-items:flex-start}
 .notegen textarea{flex:1;min-height:110px;background:var(--giallo);border:1px solid var(--bordo);border-radius:6px;padding:8px;font:inherit;resize:vertical}
-#linkOut{width:100%;font-size:.8rem;margin-top:8px}
+#linkOut,#linkIn{width:100%;font-size:.8rem;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 </style>
 </head>
@@ -102,6 +102,13 @@ input[type=date]{min-width:130px}
     <p class="nota" style="margin-top:0">I dati sono salvati solo su questo dispositivo. Per passarli agli altri crea un link e mandalo, per esempio su WhatsApp: chi lo apre carica i dati sul suo telefono. Il link contiene tutti i dati, quindi mandalo solo al gruppo.</p>
     <div class="azioni"><button class="btn" id="share">Crea link di condivisione</button></div>
     <textarea id="linkOut" rows="3" readonly hidden></textarea>
+    <p class="nota"><b>Su iPhone:</b> se il link si apre dentro WhatsApp, usa «Apri in Safari» dal menu della pagina: i dati caricati nella finestra di WhatsApp non si vedono in Safari. E Safari cancella i dati dei siti che non apri per 7 giorni: ogni tanto scarica il file dati.</p>
+  </div>
+  <div class="card">
+    <h2>Hai ricevuto un link?</h2>
+    <p class="nota" style="margin-top:0">Se usi l’app dall’icona sulla schermata Home dell’iPhone, i link si aprono in Safari e non qui. Copia il link dalla chat, incollalo qui sotto e tocca «Carica».</p>
+    <textarea id="linkIn" rows="3" placeholder="Incolla qui il link ricevuto"></textarea>
+    <div class="azioni"><button class="btn" id="caricaLink">Carica dati dal link</button></div>
   </div>
   <div class="card">
     <h2>Copia di sicurezza</h2>
@@ -147,7 +154,9 @@ function valido(o) {
 }
 let S;
 try { const t = JSON.parse(localStorage.getItem(KEY)); S = valido(t) ? t : nuovoStato(); } catch (e) { S = nuovoStato(); }
-function salva() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Salvataggio non riuscito: ' + e.message); } }
+function scriviMemoria() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Salvataggio non riuscito: ' + e.message); } }
+// una modifica fatta qui rende vecchio il link nell'indirizzo: lo si toglie, cosi' una ricarica non riporta i dati vecchi
+function salva() { if (location.hash.indexOf('#d=') === 0) history.replaceState(null, '', location.pathname); scriviMemoria(); }
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3200); }
 
 const rif = s => s.eff != null ? s.eff : (s.prev != null ? s.prev : 0);
@@ -321,7 +330,7 @@ function sostituisciCon(o, origine) {
   if (!valido(o)) { toast('Dati non validi in ' + origine); return false; }
   const msg = 'Caricare i dati di «' + (o.titolo || 'viaggio') + '» (' + o.spese.length + ' spese, ' + o.versamenti.length + ' versamenti) da ' + origine + '?\nI dati attuali su questo dispositivo verranno sostituiti.';
   if (!confirm(msg)) return false;
-  S = o; salva(); renderTutto(); toast('Dati caricati'); return true;
+  S = o; scriviMemoria(); renderTutto(); toast('Dati caricati'); return true;
 }
 $('share').onclick = async () => {
   try {
@@ -333,10 +342,19 @@ $('share').onclick = async () => {
 };
 async function leggiDaLink() {
   const m = location.hash.match(/^#d=(.+)$/); if (!m) return;
-  try { await sostituisciCon(await spacchetta(m[1]), 'un link condiviso'); }
-  catch (e) { toast('Link non leggibile: ' + e.message); }
-  history.replaceState(null, '', location.pathname);
+  let o;
+  try { o = await spacchetta(m[1]); }
+  catch (e) { toast('Link non leggibile: ' + e.message); history.replaceState(null, '', location.pathname); return; }
+  // gia' caricati: il link resta nell'indirizzo, cosi' «Apri in Safari» dalla finestra di WhatsApp lo porta con se'
+  if (JSON.stringify(o) === JSON.stringify(S)) return;
+  if (!sostituisciCon(o, 'un link condiviso')) history.replaceState(null, '', location.pathname);
 }
+$('caricaLink').onclick = async () => {
+  const m = $('linkIn').value.match(/#d=([A-Za-z0-9_-]+)/);
+  if (!m) { toast('Nel testo incollato non trovo un link di questa app'); return; }
+  try { if (sostituisciCon(await spacchetta(m[1]), 'il link incollato')) $('linkIn').value = ''; }
+  catch (e) { toast('Link non leggibile: ' + e.message); }
+};
 window.addEventListener('hashchange', leggiDaLink);
 
 // --- file e CSV ---
