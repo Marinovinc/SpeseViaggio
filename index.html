@@ -14,8 +14,8 @@
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6f8;color:#1f2328}
 header{background:var(--blu);color:#fff;padding:12px 14px 8px;position:sticky;top:0;z-index:5}
 header input{font:600 1.15rem system-ui;color:#fff;background:transparent;border:0;border-bottom:1px dashed #ffffff80;width:100%;padding:2px 0}
-nav{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
-nav button{flex:1;min-width:max-content;background:#ffffff22;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:.95rem}
+nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+nav button{flex:1 1 auto;min-width:0;background:#ffffff22;color:#fff;border:0;border-radius:8px;padding:8px 3px;font-size:.84rem;white-space:nowrap}
 nav button.on{background:#fff;color:var(--blu);font-weight:600}
 main{padding:12px;max-width:1000px;margin:0 auto}
 section{display:none}section.on{display:block}
@@ -54,6 +54,9 @@ body.bloccato main section{display:none}
 .solo-server{display:none}body.server .solo-server{display:block}body.server .solo-locale{display:none}
 #banner{background:#fff3cd;border:1px solid #e0c46c;border-radius:10px;padding:10px;margin-bottom:12px;font-size:.9rem;word-break:break-word}
 #login input{max-width:320px}
+.guida h3{font-size:.95rem;margin:16px 0 4px;color:#1f2328}
+.guida p,.guida li{font-size:.92rem;line-height:1.45;margin:4px 0}
+.guida ul{padding-left:20px;margin:4px 0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 </style>
 </head>
@@ -66,6 +69,7 @@ body.bloccato main section{display:none}
     <button data-tab="spese">Spese</button>
     <button data-tab="versamenti">Versamenti</button>
     <button data-tab="dati">Condividi</button>
+    <button data-tab="guida">Guida</button>
   </nav>
 </header>
 <main>
@@ -108,6 +112,43 @@ body.bloccato main section{display:none}
     <h2>Quote versate</h2>
     <div class="scroll"><table id="tVers"></table></div>
     <div class="azioni"><button class="btn" id="addVers">+ Aggiungi versamento</button></div>
+  </div>
+</section>
+<section id="guida">
+  <div class="card guida">
+    <h2>Come si usa</h2>
+    <h3>Entrare</h3>
+    <p class="solo-server">Apri il link e, dove chiede «Chi sei?», scrivi il tuo nome. Il telefono se lo ricorda: non lo chiede più.</p>
+    <p class="solo-locale">In questa versione i dati restano solo su questo telefono. La versione condivisa con il gruppo è quella sul server: il link lo trovi nel riquadro giallo in alto.</p>
+    <h3>Segnare una spesa</h3>
+    <p>Scheda <b>Spese</b>, tocca <b>+ Aggiungi spesa</b> e compila la riga: data, cosa (per esempio «Cena a San José»), categoria, importo e chi ha pagato.</p>
+    <ul>
+      <li><b>Costo previsto</b>: quanto pensate di spendere. Serve per fare i conti prima di partire.</li>
+      <li><b>Costo effettivo</b>: quanto si è pagato davvero. Quando c'è, i conti usano questo al posto del previsto.</li>
+      <li><b>Pagato da</b>: chi ha tirato fuori i soldi. Se si è pagato con i soldi raccolti, scegli <b>Cassa comune</b>.</li>
+    </ul>
+    <h3>Segnare una quota versata</h3>
+    <p>Scheda <b>Versamenti</b>, tocca <b>+ Aggiungi versamento</b>, scegli chi ha versato e quanto. Ogni versamento è una riga: chi paga a rate ne aggiunge una per volta.</p>
+    <h3>Leggere il Riepilogo</h3>
+    <p>Il costo totale si divide in parti uguali fra i cinque: è la <b>quota spettante</b>. Per ognuno l'app somma quello che ha versato nella cassa e quello che ha pagato di tasca sua, e toglie la sua quota.</p>
+    <ul>
+      <li><span class="neg">Rosso</span>: deve ancora versare quella cifra.</li>
+      <li><span class="pos">Verde</span>: ha messo più della sua parte e deve ricevere quella cifra.</li>
+      <li>«In pari»: è a posto.</li>
+    </ul>
+    <p>Sotto ci sono il costo totale, la quota a testa e quanti soldi restano nella cassa comune.</p>
+    <h3>Note e dettatura</h3>
+    <p>Ogni spesa e ogni versamento ha la sua nota, e nel Riepilogo c'è il riquadro <b>Note generali</b> per accordi, orari e cose da ricordare. Tocca il microfono accanto alla nota per dettare. Se non funziona, usa il microfono della tastiera del telefono.</p>
+    <h3>Correggere o cancellare</h3>
+    <p>Per correggere basta toccare il dato e riscriverlo. Per cancellare una riga tocca la ✕ in fondo: l'app chiede conferma se la riga contiene un importo o una nota.</p>
+    <h3>Salvataggio</h3>
+    <p class="solo-server">Non c'è niente da salvare: ogni modifica va sul server da sola e gli altri la vedono entro pochi secondi. Sotto il titolo c'è sempre lo stato: «Salvato sul server alle…» vuol dire che è arrivato.</p>
+    <p class="solo-server">Senza rete puoi continuare a scrivere: il telefono tiene una copia di tutto, e le modifiche partono appena torna la linea. Finché non sono partite, sotto il titolo c'è scritto «Non salvato».</p>
+    <p class="solo-server">Se due persone cambiano lo stesso dato, resta quello scritto per ultimo: ogni dato porta con sé data e ora. Se cambiano dati diversi, restano tutti e due. Dal computer, passando il mouse sopra una riga, si vede quando è stata modificata l'ultima volta.</p>
+    <h3>Averla come un'app</h3>
+    <p>iPhone: apri il link in Safari, tocca Condividi e poi «Aggiungi alla schermata Home». Android: menu di Chrome, «Aggiungi a schermata Home».</p>
+    <h3>Copia di sicurezza</h3>
+    <p>Nella scheda <b>Condividi</b> puoi scaricare tutti i dati in un file, oppure solo le spese in un file da aprire con Excel.</p>
   </div>
 </section>
 <section id="dati">
