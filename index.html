@@ -48,12 +48,19 @@ input[type=date]{min-width:130px}
 .notegen{display:flex;gap:6px;align-items:flex-start}
 .notegen textarea{flex:1;min-height:110px;background:var(--giallo);border:1px solid var(--bordo);border-radius:6px;padding:8px;font:inherit;resize:vertical}
 #linkOut,#linkIn{width:100%;font-size:.8rem;margin-top:8px}
+.stato{font-size:.78rem;opacity:.95;margin-top:4px;min-height:1em}
+.stato.err{color:#ffd2d2;font-weight:600}.stato.ok{color:#d7f5dd}
+body.bloccato main section{display:none}
+.solo-server{display:none}body.server .solo-server{display:block}body.server .solo-locale{display:none}
+#banner{background:#fff3cd;border:1px solid #e0c46c;border-radius:10px;padding:10px;margin-bottom:12px;font-size:.9rem;word-break:break-word}
+#login input{max-width:320px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 </style>
 </head>
 <body>
 <header>
   <input id="titolo" aria-label="Nome del viaggio">
+  <div id="stato" class="stato"></div>
   <nav>
     <button data-tab="riepilogo" class="on">Riepilogo</button>
     <button data-tab="spese">Spese</button>
@@ -62,6 +69,13 @@ input[type=date]{min-width:130px}
   </nav>
 </header>
 <main>
+<div class="card" id="login" hidden>
+  <h2>Password del viaggio</h2>
+  <p class="nota" style="margin-top:0">I dati del viaggio stanno sul server e li vede solo chi ha la password. Chiedila a chi ha organizzato.</p>
+  <div class="azioni"><input id="pwd" type="password" autocomplete="current-password" placeholder="Password"><button class="btn" id="entra">Entra</button></div>
+  <p class="nota" id="loginMsg"></p>
+</div>
+<div id="banner" hidden></div>
 <section id="riepilogo" class="on">
   <div class="card">
     <h2>Quote per partecipante</h2>
@@ -97,7 +111,12 @@ input[type=date]{min-width:130px}
   </div>
 </section>
 <section id="dati">
-  <div class="card">
+  <div class="card solo-server">
+    <h2>Dati condivisi sul server</h2>
+    <p class="nota" style="margin-top:0">Ogni modifica viene salvata sul server e la vedono tutti entro pochi secondi. Per far entrare qualcuno mandagli l'indirizzo e, a parte, la password del viaggio.</p>
+    <div class="azioni"><button class="btn" id="copiaUrl">Copia indirizzo dell'app</button><button class="btn sec" id="esci">Esci da questo telefono</button></div>
+  </div>
+  <div class="card solo-locale">
     <h2>Condividi con il gruppo</h2>
     <p class="nota" style="margin-top:0">I dati sono salvati solo su questo dispositivo. Per passarli agli altri crea un link e mandalo, per esempio su WhatsApp: chi lo apre carica i dati sul suo telefono. Il link contiene tutti i dati, quindi mandalo solo al gruppo.</p>
     <div class="azioni"><button class="btn" id="share">Crea link di condivisione</button></div>
@@ -136,6 +155,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const num = v => (v === '' || v == null || isNaN(Number(v))) ? null : Number(v);
 const cent = x => Math.round(x * 100) / 100;
 const $ = id => document.getElementById(id);
+const adesso = () => new Date().toISOString();   // data e ora di ogni modifica, per decidere chi vince
+const quando = t => t ? 'Ultima modifica: ' + new Date(t).toLocaleString('it-IT', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
 
 function nuovoStato() {
   const esempi = [['Viaggio','Volo / treno A-R'],['Alloggio','Hotel / appartamento'],['Trasporti','Noleggio auto, carburante, pedaggi'],['Cibo','Spesa e ristoranti'],['Attività','Escursioni, musei, ingressi']];
@@ -156,7 +177,7 @@ let S;
 try { const t = JSON.parse(localStorage.getItem(KEY)); S = valido(t) ? t : nuovoStato(); } catch (e) { S = nuovoStato(); }
 function scriviMemoria() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Salvataggio non riuscito: ' + e.message); } }
 // una modifica fatta qui rende vecchio il link nell'indirizzo: lo si toglie, cosi' una ricarica non riporta i dati vecchi
-function salva() { if (location.hash.indexOf('#d=') === 0) history.replaceState(null, '', location.pathname); scriviMemoria(); }
+function salva() { if (location.hash.indexOf('#d=') === 0) history.replaceState(null, '', location.pathname); scriviMemoria(); if (server) programmaInvio(); }
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3200); }
 
 const rif = s => s.eff != null ? s.eff : (s.prev != null ? s.prev : 0);
@@ -211,7 +232,7 @@ function renderSpese() {
   let h = '<tr><th>Data</th><th>Voce</th><th>Categoria</th><th class="n">Costo previsto</th><th class="n">Costo effettivo</th><th>Pagato da</th><th>Note</th><th></th></tr>';
   for (const s of S.spese) {
     const cats = (CATS.includes(s.cat) || !s.cat ? CATS : CATS.concat([s.cat]));
-    h += '<tr data-id="' + s.id + '">'
+    h += '<tr data-id="' + s.id + '" title="' + esc(quando(s.mod)) + '">'
       + '<td><input type="date" data-k="data" value="' + esc(s.data) + '"></td>'
       + '<td><input data-k="voce" value="' + esc(s.voce) + '" style="min-width:160px"></td>'
       + '<td><select data-k="cat"><option value=""></option>' + cats.map(c => '<option' + (c === s.cat ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></td>'
@@ -228,7 +249,7 @@ function renderSpese() {
 function renderVers() {
   let h = '<tr><th>Data</th><th>Partecipante</th><th class="n">Importo versato</th><th>Note</th><th></th></tr>';
   for (const v of S.versamenti) {
-    h += '<tr data-id="' + v.id + '">'
+    h += '<tr data-id="' + v.id + '" title="' + esc(quando(v.mod)) + '">'
       + '<td><input type="date" data-k="data" value="' + esc(v.data) + '"></td>'
       + '<td><select data-k="chi">' + opzioniChi(v.chi, false) + '</select></td>'
       + '<td><input type="number" inputmode="decimal" step="0.01" min="0" data-k="imp" value="' + (v.imp ?? '') + '"></td>'
@@ -279,16 +300,17 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
   if (b.dataset.tab === 'riepilogo') renderRiepilogo();
 });
-$('titolo').oninput = e => { S.titolo = e.target.value; document.title = S.titolo + ' - spese'; salva(); };
-$('noteGen').oninput = e => { S.noteGenerali = e.target.value; salva(); };
+$('titolo').oninput = e => { S.titolo = e.target.value; S.modTitolo = adesso(); document.title = S.titolo + ' - spese'; salva(); };
+$('noteGen').oninput = e => { S.noteGenerali = e.target.value; S.modNote = adesso(); salva(); };
 document.addEventListener('input', e => {
   const el = e.target;
-  if (el.dataset.nome) { const p = S.persone.find(x => x.id === el.dataset.nome); if (p) { p.nome = el.value; salva(); } return; }
+  if (el.dataset.nome) { const p = S.persone.find(x => x.id === el.dataset.nome); if (p) { p.nome = el.value; p.mod = adesso(); salva(); } return; }
   const k = el.dataset.k, tr = el.closest('tr[data-id]');
   if (!k || !tr) return;
   const tab = el.closest('table').id === 'tSpese' ? 'spese' : 'versamenti';
   const riga = S[tab].find(x => x.id === tr.dataset.id); if (!riga) return;
   riga[k] = (k === 'prev' || k === 'eff' || k === 'imp') ? num(el.value) : el.value;
+  riga.mod = adesso(); tr.title = quando(riga.mod);
   salva(); aggiornaTotaliTabella(tab); renderRiepilogo();
 });
 document.addEventListener('change', e => { if (e.target.dataset.nome) { renderSpese(); renderVers(); renderRiepilogo(); } });
@@ -300,11 +322,12 @@ document.addEventListener('click', e => {
   const riga = S[tab].find(x => x.id === id);
   const vuota = riga && riga.prev == null && riga.eff == null && riga.imp == null && !riga.note;
   if (!vuota && !confirm('Eliminare questa riga?')) return;
+  (S.cancellati = S.cancellati || {})[id] = adesso();   // la cancellazione porta data e ora
   S[tab] = S[tab].filter(x => x.id !== id); salva(); renderTutto();
 });
 const oggi = () => new Date().toISOString().slice(0, 10);
-$('addSpesa').onclick = () => { S.spese.push({id: uid(), data: oggi(), voce: '', cat: '', prev: null, eff: null, chi: '', note: ''}); salva(); renderSpese(); const r = $('tSpese').rows; r[r.length - 2].querySelector('[data-k=voce]').focus(); };
-$('addVers').onclick = () => { S.versamenti.push({id: uid(), data: oggi(), chi: '', imp: null, note: ''}); salva(); renderVers(); renderRiepilogo(); };
+$('addSpesa').onclick = () => { S.spese.push({id: uid(), data: oggi(), voce: '', cat: '', prev: null, eff: null, chi: '', note: '', mod: adesso()}); salva(); renderSpese(); const r = $('tSpese').rows; r[r.length - 2].querySelector('[data-k=voce]').focus(); };
+$('addVers').onclick = () => { S.versamenti.push({id: uid(), data: oggi(), chi: '', imp: null, note: '', mod: adesso()}); salva(); renderVers(); renderRiepilogo(); };
 
 // --- condivisione via link (i dati viaggiano nel link, non su un server) ---
 function b64u(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -330,7 +353,7 @@ function sostituisciCon(o, origine) {
   if (!valido(o)) { toast('Dati non validi in ' + origine); return false; }
   const msg = 'Caricare i dati di «' + (o.titolo || 'viaggio') + '» (' + o.spese.length + ' spese, ' + o.versamenti.length + ' versamenti) da ' + origine + '?\nI dati attuali su questo dispositivo verranno sostituiti.';
   if (!confirm(msg)) return false;
-  S = o; scriviMemoria(); renderTutto(); toast('Dati caricati'); return true;
+  S = o; scriviMemoria(); if (server) programmaInvio(); renderTutto(); toast('Dati caricati'); return true;
 }
 $('share').onclick = async () => {
   try {
@@ -371,15 +394,190 @@ $('csv').onclick = () => {
   const nome = id => id === CASSA ? 'Cassa comune' : ((S.persone.find(p => p.id === id) || {}).nome || '');
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const n = v => v == null ? '' : String(v).replace('.', ',');
-  const righe = [['Data','Voce','Categoria','Costo previsto','Costo effettivo','Pagato da','Note'].map(q).join(';')]
-    .concat(S.spese.map(s => [q(s.data), q(s.voce), q(s.cat), n(s.prev), n(s.eff), q(nome(s.chi)), q(s.note)].join(';')));
+  const righe = [['Data','Voce','Categoria','Costo previsto','Costo effettivo','Pagato da','Note','Ultima modifica'].map(q).join(';')]
+    .concat(S.spese.map(s => [q(s.data), q(s.voce), q(s.cat), n(s.prev), n(s.eff), q(nome(s.chi)), q(s.note), q(s.mod ? new Date(s.mod).toLocaleString('it-IT') : '')].join(';')));
   const BOM = String.fromCharCode(0xFEFF);  // fa riconoscere l'UTF-8 a Excel
   scarica(nomeFile() + '_spese.csv', BOM + righe.join('\r\n'), 'text/csv;charset=utf-8');
 };
-$('reset').onclick = () => { if (confirm('Cancellare tutti i dati su questo dispositivo? Scarica prima il file dati se vuoi tenerli.')) { S = nuovoStato(); salva(); renderTutto(); } };
+$('reset').onclick = () => { if (confirm(server ? 'Cancellare i dati del viaggio PER TUTTI? Sul server resta una copia di ogni versione.' : 'Cancellare tutti i dati su questo dispositivo? Scarica prima il file dati se vuoi tenerli.')) { S = nuovoStato(); salva(); renderTutto(); } };
 
-renderTutto();
-leggiDaLink();
+
+// --- salvataggio centralizzato: attivo solo se accanto alla pagina risponde api.php (su Resolute) ---
+const API = 'api.php';
+const CHIAVE_KEY = 'speseviaggio_chiave';
+const BASE_KEY = 'speseviaggio_base';
+const URL_CONDIVISA = 'https://spese.51-15-161-113.sslip.io/';
+let server = false, versione = 0, base = null, timerSalva = null, salvando = false, daRidisegnare = false, timerPoll = null;
+const copia = o => JSON.parse(JSON.stringify(o));
+const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const oraBreve = () => new Date().toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
+function setStato(t, cls) { const e = $('stato'); e.textContent = t; e.className = 'stato' + (cls ? ' ' + cls : ''); }
+function salvaBase() { try { localStorage.setItem(BASE_KEY, JSON.stringify({versione: versione, dati: base})); } catch (e) { toast('Copia locale non salvata: ' + e.message); } }
+function caricaBase() {
+  try { const b = JSON.parse(localStorage.getItem(BASE_KEY)); if (b && typeof b.versione === 'number') { versione = b.versione; base = b.dati; return; } }
+  catch (e) { toast('Copia locale illeggibile: riparto dal server'); }
+  versione = 0; base = null;
+}
+function chiama(metodo, corpo) {
+  return fetch(API, {method: metodo, cache: 'no-store',
+    headers: {'X-Viaggio-Chiave': localStorage.getItem(CHIAVE_KEY) || '', 'Content-Type': 'application/json'},
+    body: corpo ? JSON.stringify(corpo) : undefined});
+}
+function campoAttivo() { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'pwd'; }
+// non si ridisegna mentre qualcuno scrive: si aspetta che esca dal campo
+function ridisegnaSeLibero() { if (campoAttivo()) daRidisegnare = true; else { daRidisegnare = false; renderTutto(); } }
+document.addEventListener('focusout', () => setTimeout(() => { if (daRidisegnare && !campoAttivo()) { daRidisegnare = false; renderTutto(); } }, 50));
+
+// unione a tre vie con data e ora: le MIE modifiche (rispetto a base) applicate sopra i dati arrivati dal server.
+// Se la stessa cosa l'hanno cambiata in due, vince la modifica con data e ora piu' recente.
+const piuNuovo = (a, c) => (a || '') > (c || '');
+const massimo = (a, c) => piuNuovo(a, c) ? a : c;
+function fondi(b, mio, loro) {
+  const out = copia(loro);
+  for (const [k, km] of [['titolo', 'modTitolo'], ['noteGenerali', 'modNote']]) {
+    if ((mio[k] || '') === (b[k] || '')) continue;                          // non l'ho cambiato io
+    const loroCambiato = (loro[k] || '') !== (b[k] || '');
+    if (!loroCambiato || piuNuovo(mio[km], loro[km])) { out[k] = mio[k]; out[km] = mio[km]; }
+  }
+  const cm = mio.cancellati || {}, cl = loro.cancellati || {};
+  out.cancellati = Object.assign({}, cl);
+  for (const id in cm) out.cancellati[id] = massimo(cm[id], cl[id]);
+  for (const col of ['persone', 'spese', 'versamenti']) {
+    const B = new Map((b[col] || []).map(r => [r.id, r]));
+    const M = new Map((mio[col] || []).map(r => [r.id, r]));
+    // righe cancellate da me: spariscono, a meno che un altro le abbia modificate DOPO la cancellazione
+    const L = (out[col] || []).filter(r => !(B.has(r.id) && !M.has(r.id)) || piuNuovo(r.mod, cm[r.id]));
+    const Lm = new Map(L.map(r => [r.id, r]));
+    for (const r of mio[col] || []) {
+      const v = B.get(r.id);
+      if (!v) { if (!Lm.has(r.id)) L.push(copia(r)); continue; }               // aggiunta da me
+      if (uguali(r, v)) continue;                                             // non l'ho toccata
+      const l = Lm.get(r.id);
+      if (!l) { if (piuNuovo(r.mod, cl[r.id])) L.push(copia(r)); continue; }    // cancellata da un altro: torna solo se la mia modifica e' piu' recente
+      const vinco = uguali(l, v) || piuNuovo(r.mod, l.mod);
+      for (const f of Object.keys(r)) {
+        if (f === 'mod' || uguali(r[f], v[f])) continue;                       // campo non cambiato da me
+        if (uguali(l[f], v[f]) || vinco) l[f] = copia(r[f]);                   // cambiato solo da me, o il mio e' piu' recente
+      }
+      l.mod = massimo(l.mod, r.mod);
+    }
+    out[col] = L;
+  }
+  return out;
+}
+
+function programmaInvio() { clearTimeout(timerSalva); setStato('Salvataggio...'); timerSalva = setTimeout(invia, 700); }
+async function invia() {
+  timerSalva = null;
+  if (salvando) { programmaInvio(); return; }
+  salvando = true;
+  const inviato = copia(S);
+  let riprova = false;
+  try {
+    const r = await chiama('POST', {base: versione, dati: inviato});
+    if (r.status === 200) {
+      const j = await r.json();
+      versione = j.versione; base = inviato; salvaBase();
+      setStato('Salvato sul server alle ' + oraBreve(), 'ok');
+      riprova = !uguali(S, inviato);                       // modifiche fatte durante l'invio
+    } else if (r.status === 409) {
+      const j = await r.json();
+      if (j.dati) {
+        S = base ? fondi(base, S, j.dati) : copia(j.dati);
+        base = copia(j.dati);
+      } else base = null;
+      versione = j.versione; salvaBase(); scriviMemoria(); ridisegnaSeLibero();
+      riprova = !base || !uguali(S, base);
+      if (!riprova) setStato('Aggiornato alle ' + oraBreve(), 'ok');
+    } else if (r.status === 401) {
+      mostraLogin('La password non e\' piu\' valida: inseriscila di nuovo.');
+    } else {
+      setStato('Non salvato: il server ha risposto ' + r.status + '. Riprovo tra poco.', 'err');
+      console.warn(await r.text());
+      setTimeout(() => { if (!timerSalva) programmaInvio(); }, 15000);
+    }
+  } catch (e) {
+    setStato('Non salvato: niente rete. Le modifiche restano qui e partono appena torna.', 'err');
+    setTimeout(() => { if (!timerSalva) programmaInvio(); }, 10000);
+  } finally { salvando = false; }
+  if (riprova) programmaInvio();
+}
+async function aggiorna() {
+  if (!server || salvando || timerSalva || document.hidden || document.body.classList.contains('bloccato')) return;
+  try {
+    const r = await chiama('GET');
+    if (r.status === 401) { mostraLogin('La password non e\' piu\' valida: inseriscila di nuovo.'); return; }
+    if (!r.ok) { setStato('Server non raggiungibile (' + r.status + ')', 'err'); return; }
+    const j = await r.json();
+    if (salvando || timerSalva) return;                    // nel frattempo e' partita una modifica: decide l'invio
+    if (j.dati && j.versione > versione) {
+      if (base && !uguali(S, base)) { S = fondi(base, S, j.dati); versione = j.versione; base = copia(j.dati); salvaBase(); scriviMemoria(); ridisegnaSeLibero(); programmaInvio(); return; }
+      S = copia(j.dati); versione = j.versione; base = copia(j.dati); salvaBase(); scriviMemoria(); ridisegnaSeLibero();
+    }
+    if (!base || !uguali(S, base)) { programmaInvio(); return; }   // modifiche rimaste qui (per esempio fatte senza rete)
+    setStato('Aggiornato alle ' + oraBreve(), 'ok');
+  } catch (e) { setStato('Senza rete: lavori sulla copia di questo telefono', 'err'); }
+}
+function primoCarico(j) {
+  document.body.classList.remove('bloccato'); $('login').hidden = true;
+  caricaBase();
+  if (!j.dati) { versione = j.versione; base = null; programmaInvio(); }                 // server vuoto: si parte da questa copia
+  else if (base && !uguali(S, base)) { if (versione !== j.versione) S = fondi(base, S, j.dati); versione = j.versione; base = copia(j.dati); programmaInvio(); }
+  else { S = copia(j.dati); versione = j.versione; base = copia(j.dati); setStato('Aggiornato alle ' + oraBreve(), 'ok'); }
+  salvaBase(); scriviMemoria(); renderTutto();
+  clearInterval(timerPoll); timerPoll = setInterval(aggiorna, 8000);
+}
+function mostraLogin(msg) {
+  clearInterval(timerPoll);
+  document.body.classList.add('bloccato'); $('login').hidden = false;
+  $('loginMsg').textContent = msg || '';
+  setStato('Serve la password del viaggio', 'err');
+}
+$('entra').onclick = async () => {
+  const p = $('pwd').value.trim(); if (!p) return;
+  localStorage.setItem(CHIAVE_KEY, p);
+  $('loginMsg').textContent = 'Controllo...';
+  try {
+    const r = await chiama('GET');
+    if (r.status === 200) { $('pwd').value = ''; primoCarico(await r.json()); leggiDaLink(); }
+    else if (r.status === 401) { localStorage.removeItem(CHIAVE_KEY); $('loginMsg').textContent = 'Password errata.'; }
+    else $('loginMsg').textContent = 'Il server ha risposto ' + r.status + '.';
+  } catch (e) { $('loginMsg').textContent = 'Niente rete: riprova quando sei connesso.'; }
+};
+$('pwd').addEventListener('keydown', e => { if (e.key === 'Enter') $('entra').click(); });
+$('copiaUrl').onclick = async () => {
+  const u = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(u); toast('Indirizzo copiato. La password mandala a parte.'); } catch (e) { toast(u); }
+};
+$('esci').onclick = () => {
+  if (!confirm('Dimenticare la password su questo telefono? I dati restano sul server.')) return;
+  localStorage.removeItem(CHIAVE_KEY); localStorage.removeItem(BASE_KEY); location.reload();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) aggiorna(); });
+
+async function avvio() {
+  renderTutto();
+  let r = null;
+  try { r = await chiama('GET'); } catch (e) { r = null; }
+  const json = !!r && (r.headers.get('content-type') || '').indexOf('application/json') === 0;
+  if (json && (r.status === 200 || r.status === 401)) {
+    server = true; document.body.classList.add('server');
+    if (r.status === 401) { mostraLogin(); return; }
+    primoCarico(await r.json());
+  } else if (!r && localStorage.getItem(CHIAVE_KEY)) {
+    server = true; document.body.classList.add('server'); caricaBase();
+    setStato('Senza rete: lavori sulla copia di questo telefono', 'err');
+    timerPoll = setInterval(aggiorna, 8000);
+  } else {
+    setStato('Dati solo su questo dispositivo');
+    if (/github\.io$/.test(location.hostname)) {
+      const b = $('banner'); b.hidden = false;
+      b.innerHTML = 'Ora c\'e\' la versione con i dati condivisi sul server: <a href="' + URL_CONDIVISA + '">' + URL_CONDIVISA + '</a>. Per portarci i dati di questo telefono: Condividi, Crea link, poi incollalo la\' in «Hai ricevuto un link?».';
+    }
+  }
+  leggiDaLink();
+}
+avvio();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
