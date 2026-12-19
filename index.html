@@ -304,13 +304,13 @@ $('titolo').oninput = e => { S.titolo = e.target.value; S.modTitolo = adesso(); 
 $('noteGen').oninput = e => { S.noteGenerali = e.target.value; S.modNote = adesso(); salva(); };
 document.addEventListener('input', e => {
   const el = e.target;
-  if (el.dataset.nome) { const p = S.persone.find(x => x.id === el.dataset.nome); if (p) { p.nome = el.value; p.mod = adesso(); salva(); } return; }
+  if (el.dataset.nome) { const p = S.persone.find(x => x.id === el.dataset.nome); if (p) { p.nome = el.value; p.mod = adesso(); (p.modF = p.modF || {}).nome = p.mod; salva(); } return; }
   const k = el.dataset.k, tr = el.closest('tr[data-id]');
   if (!k || !tr) return;
   const tab = el.closest('table').id === 'tSpese' ? 'spese' : 'versamenti';
   const riga = S[tab].find(x => x.id === tr.dataset.id); if (!riga) return;
   riga[k] = (k === 'prev' || k === 'eff' || k === 'imp') ? num(el.value) : el.value;
-  riga.mod = adesso(); tr.title = quando(riga.mod);
+  riga.mod = adesso(); (riga.modF = riga.modF || {})[k] = riga.mod; tr.title = quando(riga.mod);
   salva(); aggiornaTotaliTabella(tab); renderRiepilogo();
 });
 document.addEventListener('change', e => { if (e.target.dataset.nome) { renderSpese(); renderVers(); renderRiepilogo(); } });
@@ -454,10 +454,14 @@ function fondi(b, mio, loro) {
       if (uguali(r, v)) continue;                                             // non l'ho toccata
       const l = Lm.get(r.id);
       if (!l) { if (piuNuovo(r.mod, cl[r.id])) L.push(copia(r)); continue; }    // cancellata da un altro: torna solo se la mia modifica e' piu' recente
-      const vinco = uguali(l, v) || piuNuovo(r.mod, l.mod);
+      // data e ora PER CAMPO (modF): vince chi ha scritto quel dato per ultimo, anche se ha riscritto lo stesso valore
+      const rF = r.modF || {}, vF = v.modF || {}, lF = l.modF = Object.assign({}, l.modF || {});
       for (const f of Object.keys(r)) {
-        if (f === 'mod' || uguali(r[f], v[f])) continue;                       // campo non cambiato da me
-        if (uguali(l[f], v[f]) || vinco) l[f] = copia(r[f]);                   // cambiato solo da me, o il mio e' piu' recente
+        if (f === 'mod' || f === 'modF') continue;
+        const mio = !uguali(r[f], v[f]) || piuNuovo(rF[f], vF[f]);              // l'ho scritto io dopo la base
+        if (!mio) continue;
+        const loro = !uguali(l[f], v[f]) || piuNuovo(lF[f], vF[f]);             // l'ha scritto anche un altro
+        if (!loro || piuNuovo(rF[f] || r.mod, lF[f] || l.mod)) { l[f] = copia(r[f]); if (rF[f]) lF[f] = rF[f]; }
       }
       l.mod = massimo(l.mod, r.mod);
     }
