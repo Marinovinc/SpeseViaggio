@@ -54,9 +54,15 @@ body.bloccato main section{display:none}
 .solo-server{display:none}body.server .solo-server{display:block}body.server .solo-locale{display:none}
 #banner{background:#fff3cd;border:1px solid #e0c46c;border-radius:10px;padding:10px;margin-bottom:12px;font-size:.9rem;word-break:break-word}
 #login input{max-width:320px}
+.ricorda{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.92rem}
+.ricorda input{width:auto;transform:scale(1.25)}
 .guida h3{font-size:.95rem;margin:16px 0 4px;color:#1f2328}
 .guida p,.guida li{font-size:.92rem;line-height:1.45;margin:4px 0}
 .guida ul{padding-left:20px;margin:4px 0}
+.guida figure{margin:10px 0 14px}
+.guida img{display:block;width:100%;max-width:360px;border:1px solid #d0d7de;border-radius:10px}
+.guida figcaption{font-size:.82rem;color:#57606a;margin-top:4px;max-width:360px}
+.guida .esempio{font-size:.82rem;color:#57606a}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 </style>
 </head>
@@ -77,6 +83,7 @@ body.bloccato main section{display:none}
   <h2>Chi sei?</h2>
   <p class="nota" style="margin-top:0">Per entrare scrivi il tuo nome. I dati del viaggio stanno sul server e li vede solo il gruppo.</p>
   <div class="azioni"><input id="pwd" type="text" autocomplete="name" autocapitalize="words" placeholder="Il tuo nome"><button class="btn" id="entra">Entra</button></div>
+  <label class="ricorda"><input type="checkbox" id="ricorda" checked> Ricordami su questo telefono</label>
   <p class="nota" id="loginMsg"></p>
 </div>
 <div id="banner" hidden></div>
@@ -117,8 +124,10 @@ body.bloccato main section{display:none}
 <section id="guida">
   <div class="card guida">
     <h2>Come si usa</h2>
+    <p class="esempio">Le immagini mostrano dati inventati, solo per esempio.</p>
     <h3>Entrare</h3>
-    <p class="solo-server">Apri il link e, dove chiede «Chi sei?», scrivi il tuo nome. Il telefono se lo ricorda: non lo chiede più.</p>
+    <p class="solo-server">Apri il link e, dove chiede «Chi sei?», scrivi il tuo nome. Con «Ricordami su questo telefono» spuntato non te lo chiede più; se il telefono non è tuo, togli la spunta.</p>
+    <figure><img src="img/guida_1_entra.jpg" alt="Schermata di accesso" loading="lazy"><figcaption>La schermata «Chi sei?»: scrivi il nome e tocca Entra.</figcaption></figure>
     <p class="solo-locale">In questa versione i dati restano solo su questo telefono. La versione condivisa con il gruppo è quella sul server: il link lo trovi nel riquadro giallo in alto.</p>
     <h3>Segnare una spesa</h3>
     <p>Scheda <b>Spese</b>, tocca <b>+ Aggiungi spesa</b> e compila la riga: data, cosa (per esempio «Cena a San José»), categoria, importo e chi ha pagato.</p>
@@ -127,8 +136,11 @@ body.bloccato main section{display:none}
       <li><b>Costo effettivo</b>: quanto si è pagato davvero. Quando c'è, i conti usano questo al posto del previsto.</li>
       <li><b>Pagato da</b>: chi ha tirato fuori i soldi. Se si è pagato con i soldi raccolti, scegli <b>Cassa comune</b>.</li>
     </ul>
+    <figure><img src="img/guida_2_spese.jpg" alt="Scheda Spese" loading="lazy"><figcaption>La scheda Spese con quattro spese di esempio.</figcaption></figure>
+    <figure><img src="img/guida_2b_spese_importi.jpg" alt="Scheda Spese scorsa a destra" loading="lazy"><figcaption>La tabella scorre verso destra col dito: lì ci sono importi, chi ha pagato, nota, microfono e ✕ per cancellare.</figcaption></figure>
     <h3>Segnare una quota versata</h3>
     <p>Scheda <b>Versamenti</b>, tocca <b>+ Aggiungi versamento</b>, scegli chi ha versato e quanto. Ogni versamento è una riga: chi paga a rate ne aggiunge una per volta.</p>
+    <figure><img src="img/guida_3_versamenti.jpg" alt="Scheda Versamenti" loading="lazy"><figcaption>Tre versamenti: Carmine ha pagato solo la prima rata.</figcaption></figure>
     <h3>Leggere il Riepilogo</h3>
     <p>Il costo totale si divide in parti uguali fra i cinque: è la <b>quota spettante</b>. Per ognuno l'app somma quello che ha versato nella cassa e quello che ha pagato di tasca sua, e toglie la sua quota.</p>
     <ul>
@@ -136,9 +148,12 @@ body.bloccato main section{display:none}
       <li><span class="pos">Verde</span>: ha messo più della sua parte e deve ricevere quella cifra.</li>
       <li>«In pari»: è a posto.</li>
     </ul>
+    <figure><img src="img/guida_4_riepilogo.jpg" alt="Riepilogo scorso a destra" loading="lazy"><figcaption>Nell'esempio Massimo ha pagato il volo per tutti e deve ricevere 2770 €; gli altri devono ancora versare.</figcaption></figure>
     <p>Sotto ci sono il costo totale, la quota a testa e quanti soldi restano nella cassa comune.</p>
+    <figure><img src="img/guida_4b_totali.jpg" alt="Riquadro Totali" loading="lazy"><figcaption>Il riquadro Totali.</figcaption></figure>
     <h3>Note e dettatura</h3>
     <p>Ogni spesa e ogni versamento ha la sua nota, e nel Riepilogo c'è il riquadro <b>Note generali</b> per accordi, orari e cose da ricordare. Tocca il microfono accanto alla nota per dettare. Se non funziona, usa il microfono della tastiera del telefono.</p>
+    <figure><img src="img/guida_5_note.jpg" alt="Note generali col microfono" loading="lazy"><figcaption>Le note generali: il pulsante a destra è il microfono.</figcaption></figure>
     <h3>Correggere o cancellare</h3>
     <p>Per correggere basta toccare il dato e riscriverlo. Per cancellare una riga tocca la ✕ in fondo: l'app chiede conferma se la riga contiene un importo o una nota.</p>
     <h3>Salvataggio</h3>
@@ -458,9 +473,11 @@ function caricaBase() {
   catch (e) { toast('Copia locale illeggibile: riparto dal server'); }
   versione = 0; base = null;
 }
+const leggiChiave = () => localStorage.getItem(CHIAVE_KEY) || sessionStorage.getItem(CHIAVE_KEY) || '';
+function dimenticaChiave() { localStorage.removeItem(CHIAVE_KEY); sessionStorage.removeItem(CHIAVE_KEY); }
 function chiama(metodo, corpo) {
   return fetch(API, {method: metodo, cache: 'no-store',
-    headers: {'X-Viaggio-Chiave': localStorage.getItem(CHIAVE_KEY) || '', 'Content-Type': 'application/json'},
+    headers: {'X-Viaggio-Chiave': leggiChiave(), 'Content-Type': 'application/json'},
     body: corpo ? JSON.stringify(corpo) : undefined});
 }
 function campoAttivo() { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'pwd'; }
@@ -534,7 +551,7 @@ async function invia() {
       riprova = !base || !uguali(S, base);
       if (!riprova) setStato('Aggiornato alle ' + oraBreve(), 'ok');
     } else if (r.status === 401) {
-      mostraLogin('La password non e\' piu\' valida: inseriscila di nuovo.');
+      mostraLogin('Nome non riconosciuto: scrivilo di nuovo.');
     } else {
       setStato('Non salvato: il server ha risposto ' + r.status + '. Riprovo tra poco.', 'err');
       console.warn(await r.text());
@@ -546,11 +563,16 @@ async function invia() {
   } finally { salvando = false; }
   if (riprova) programmaInvio();
 }
+// senza rete: se ci sono modifiche non ancora partite lo stato lo deve dire (non va coperto dal controllo periodico)
+function statoSenzaRete() {
+  if (!base || !uguali(S, base)) setStato('Non salvato: niente rete. Le modifiche restano qui e partono appena torna.', 'err');
+  else setStato('Senza rete: lavori sulla copia di questo telefono', 'err');
+}
 async function aggiorna() {
   if (!server || salvando || timerSalva || document.hidden || document.body.classList.contains('bloccato')) return;
   try {
     const r = await chiama('GET');
-    if (r.status === 401) { mostraLogin('La password non e\' piu\' valida: inseriscila di nuovo.'); return; }
+    if (r.status === 401) { mostraLogin('Nome non riconosciuto: scrivilo di nuovo.'); return; }
     if (!r.ok) { setStato('Server non raggiungibile (' + r.status + ')', 'err'); return; }
     const j = await r.json();
     if (salvando || timerSalva) return;                    // nel frattempo e' partita una modifica: decide l'invio
@@ -560,7 +582,7 @@ async function aggiorna() {
     }
     if (!base || !uguali(S, base)) { programmaInvio(); return; }   // modifiche rimaste qui (per esempio fatte senza rete)
     setStato('Aggiornato alle ' + oraBreve(), 'ok');
-  } catch (e) { setStato('Senza rete: lavori sulla copia di questo telefono', 'err'); }
+  } catch (e) { statoSenzaRete(); }
 }
 function primoCarico(j) {
   document.body.classList.remove('bloccato'); $('login').hidden = true;
@@ -579,12 +601,13 @@ function mostraLogin(msg) {
 }
 $('entra').onclick = async () => {
   const p = $('pwd').value.trim(); if (!p) return;
-  localStorage.setItem(CHIAVE_KEY, p);
+  dimenticaChiave();
+  ($('ricorda').checked ? localStorage : sessionStorage).setItem(CHIAVE_KEY, p);   // ricordata, o solo per questa sessione del browser
   $('loginMsg').textContent = 'Controllo...';
   try {
     const r = await chiama('GET');
     if (r.status === 200) { $('pwd').value = ''; primoCarico(await r.json()); leggiDaLink(); }
-    else if (r.status === 401) { localStorage.removeItem(CHIAVE_KEY); $('loginMsg').textContent = 'Nome non riconosciuto: scrivi il tuo nome di battesimo.'; }
+    else if (r.status === 401) { dimenticaChiave(); $('loginMsg').textContent = 'Nome non riconosciuto: scrivi il tuo nome di battesimo.'; }
     else $('loginMsg').textContent = 'Il server ha risposto ' + r.status + '.';
   } catch (e) { $('loginMsg').textContent = 'Niente rete: riprova quando sei connesso.'; }
 };
@@ -595,7 +618,7 @@ $('copiaUrl').onclick = async () => {
 };
 $('esci').onclick = () => {
   if (!confirm('Dimenticare la password su questo telefono? I dati restano sul server.')) return;
-  localStorage.removeItem(CHIAVE_KEY); localStorage.removeItem(BASE_KEY); location.reload();
+  dimenticaChiave(); localStorage.removeItem(BASE_KEY); location.reload();
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) aggiorna(); });
 
@@ -608,9 +631,9 @@ async function avvio() {
     server = true; document.body.classList.add('server');
     if (r.status === 401) { mostraLogin(); return; }
     primoCarico(await r.json());
-  } else if (!r && localStorage.getItem(CHIAVE_KEY)) {
+  } else if (!r && leggiChiave()) {
     server = true; document.body.classList.add('server'); caricaBase();
-    setStato('Senza rete: lavori sulla copia di questo telefono', 'err');
+    statoSenzaRete();
     timerPoll = setInterval(aggiorna, 8000);
   } else {
     setStato('Dati solo su questo dispositivo');
