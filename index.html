@@ -124,6 +124,7 @@ body.bloccato main section{display:none}
 <section id="guida">
   <div class="card guida">
     <h2>Come si usa</h2>
+    <button class="btn" id="guidaFatto" type="button">Ho capito: vai al Riepilogo</button>
     <p class="esempio">Le immagini mostrano dati inventati, solo per esempio.</p>
     <h3>Entrare</h3>
     <p class="solo-server">Apri il link e, dove chiede «Chi sei?», scrivi il tuo nome. Con «Ricordami su questo telefono» spuntato non te lo chiede più; se il telefono non è tuo, togli la spunta.</p>
@@ -350,6 +351,7 @@ function detta(campo, btn) {
 }
 
 // --- eventi ---
+$('guidaFatto').onclick = () => { document.querySelector('nav button[data-tab=riepilogo]').click(); window.scrollTo(0, 0); };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
@@ -592,6 +594,13 @@ function primoCarico(j) {
   else { S = copia(j.dati); versione = j.versione; base = copia(j.dati); setStato('Aggiornato alle ' + oraBreve(), 'ok'); }
   salvaBase(); scriviMemoria(); renderTutto();
   clearInterval(timerPoll); timerPoll = setInterval(aggiorna, 8000);
+  apriGuidaLaPrimaVolta();
+}
+// al primo ingresso su questo telefono si apre la guida; poi l'app parte dal Riepilogo
+function apriGuidaLaPrimaVolta() {
+  if (localStorage.getItem('speseviaggio_guida_vista')) return;
+  localStorage.setItem('speseviaggio_guida_vista', new Date().toISOString());
+  document.querySelector('nav button[data-tab=guida]').click(); window.scrollTo(0, 0);
 }
 function mostraLogin(msg) {
   clearInterval(timerPoll);
